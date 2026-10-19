@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Behavioural API Visualiser</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="header-inner">
+      <p class="eyebrow">MSc Computer Science Project</p>
+      <h1>Behavioural API Visualiser</h1>
+      <p>Explore behavioural Web API specifications, refine choice branches, edit data types, and validate changes using behavioural subtyping.</p>
+    </div>
+  </header>
+
+  <main class="page-layout">
+    <section class="panel input-section">
+      <h2>API Behaviour Specification</h2>
+      <p class="section-intro">Enter a behavioural specification, then visualise it before making refinements.</p>
+      <label for="specInput">Specification syntax</label>
+      <textarea id="specInput" spellcheck="false" rows="4" placeholder="Example: μX.&amp;{continue:?int.X,finish:end}">μX.&amp;{continue:?int.X,finish:end}</textarea>
+      <div class="button-container">
+        <button id="visualiseBtn" type="button">Visualise</button>
+        <button id="clearBtn" class="secondary" type="button">Clear</button>
+      </div>
+      <div class="examples">
+        <h3>Examples</h3>
+        <div class="example-buttons">
+          <button class="example-btn secondary" type="button" data-example="?int.!string.end">Simple Sequence</button>
+          <button class="example-btn secondary" type="button" data-example="&amp;{a:end,b:end}">External Choice</button>
+          <button class="example-btn secondary" type="button" data-example="⊕{a:!int.end,b:?string.end}">Internal Choice</button>
+          <button class="example-btn secondary" type="button" data-example="μX.?int.X">Simple Recursion</button>
+          <button class="example-btn secondary" type="button" data-example="μX.&amp;{continue:?int.X,finish:end}">Choice + Recursion</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel info-section">
+      <h2>Supported Behaviour</h2>
+      <div class="syntax-list">
+        <div><code>!int</code><span>Send a value</span></div>
+        <div><code>?int</code><span>Receive a value</span></div>
+        <div><code>&amp;{...}</code><span>External choice: peer chooses</span></div>
+        <div><code>⊕{...}</code><span>Internal choice: current participant chooses</span></div>
+        <div><code>μX.S</code><span>Define recursive behaviour</span></div>
+        <div><code>X</code><span>Reference recursion</span></div>
+        <div><code>end</code><span>Terminate</span></div>
+      </div>
+      <p class="type-note"><strong>Type hierarchy:</strong> the additional Web API data types are provisional project choices. Check the hierarchy with your supervisor before treating it as final.</p>
+    </section>
+
+    <section class="error-section" id="errorSection" aria-live="polite">
+      <p id="errorMessage"></p>
+    </section>
+
+    <section class="panel visualisation-section">
+      <div class="visualisation-header">
+        <div>
+          <h2>Behaviour Visualisation</h2>
+          <p class="section-intro">Choice nodes expose branch controls; send and receive nodes expose type editing.</p>
+        </div>
+        <div id="status" role="status"></div>
+      </div>
+      <div id="visualisation">
+        <div class="empty-message">Enter a specification and click <strong>Visualise</strong>.</div>
+      </div>
+    </section>
+
+    <!-- subtype-ui.js adds refinement and syntax-conversion tools here -->
+  </main>
+
+  <footer>
+    <p>Behavioural Web API Visualiser · Research prototype</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="subtype-checker.js"></script>
+  <script src="subtype-ui.js"></script>
+</body>
+</html>
