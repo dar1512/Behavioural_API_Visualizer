@@ -1,13 +1,70 @@
 /* Behavioural Subtyping Checker — provisional Web API base type hierarchy. */
 class SubtypeChecker {
     constructor() {
-        // Parents are listed for each type. These are project design choices
-        // and should be confirmed with the supervisor.
+        // Provisional Web API base-type hierarchy. Each entry lists its direct supertypes.
+        // This is an extensible subtype DAG (lattice-style hierarchy), not a claim that
+        // every possible type has a formally defined join/meet or runtime validator.
         this.baseLattice = {
-            int: ["number"], integer: ["number"], decimal: ["number"],
-            number: ["Top"], email: ["string"], url: ["string"],
-            string: ["Top"], boolean: ["Top"], array: ["Top"],
-            object: ["Top"], null: ["Top"], unit: ["Top"], Top: []
+            // Universal and broad categories
+            top: [],
+            scalar: ["top"],
+            collection: ["top"],
+            temporal: ["top"],
+            binary: ["top"],
+            jsonValue: ["top"],
+
+            // Numeric types: int/integer are narrower than decimal; decimal is narrower than number.
+            number: ["scalar", "jsonValue"],
+            decimal: ["number"],
+            int: ["decimal"],
+            integer: ["decimal"],
+            positiveInt: ["int"],
+            nonNegativeInt: ["int"],
+            negativeInt: ["int"],
+            naturalNumber: ["nonNegativeInt"],
+            evenInt: ["int"],
+            oddInt: ["int"],
+            float: ["decimal"],
+            double: ["decimal"],
+            percentage: ["decimal"],
+
+            // String types and common refinements
+            string: ["scalar", "jsonValue"],
+            email: ["string"],
+            url: ["string"],
+            uuid: ["string"],
+            phone: ["string"],
+            nonEmptyString: ["string"],
+            char: ["string"],
+            identifier: ["string"],
+            currencyCode: ["string"],
+            postalCode: ["string"],
+            ipv4: ["string"],
+            dateString: ["string"],
+            isoDateTime: ["dateString"],
+            base64: ["string"],
+            jsonText: ["string"],
+
+            // Other JSON-compatible values
+            boolean: ["scalar", "jsonValue"],
+            null: ["jsonValue"],
+            array: ["collection", "jsonValue"],
+            list: ["array"],
+            object: ["collection", "jsonValue"],
+            map: ["object"],
+            record: ["object"],
+
+            // Non-JSON collections / payload types
+            set: ["collection"],
+            bytes: ["binary"],
+            unit: ["top"],
+
+            // Temporal values are distinct from strings containing dates/times.
+            date: ["temporal"],
+            time: ["temporal"],
+            datetime: ["temporal"],
+            timestamp: ["temporal"],
+            duration: ["temporal"]
         };
         this.visited = new Set();
         this.reasons = [];
@@ -53,13 +110,13 @@ class SubtypeChecker {
         }
         if (subtype.type === "send" && supertype.type === "send") {
             if (!this.isBaseSubtype(subtype.valueType, supertype.valueType)) {
-                this.reasons.push(`Send type mismatch: ${subtype.valueType} is not a subtype of ${supertype.valueType}.`); return false;
+                this.reasons.push(`Send type mismatch: ${subtype.valueType} is not a subtype of ${supertype.valueType}. For a send action, the replacement must send a type no broader than the original contract.`); return false;
             }
             return this.compare(subtype.next, supertype.next);
         }
         if (subtype.type === "receive" && supertype.type === "receive") {
             if (!this.isBaseSubtype(supertype.valueType, subtype.valueType)) {
-                this.reasons.push(`Receive type mismatch: ${supertype.valueType} is not a subtype of ${subtype.valueType}.`); return false;
+                this.reasons.push(`Receive type mismatch: ${supertype.valueType} is not a subtype of ${subtype.valueType}. For a receive action, the replacement must accept at least the values accepted by the original contract (contravariance).`); return false;
             }
             return this.compare(subtype.next, supertype.next);
         }

@@ -1,26 +1,39 @@
-Behavioural API Visualiser — supervisor-meeting update
+Behavioural API Visualiser — expanded base-type hierarchy update
 
-Files in this ZIP are replacements for the corresponding files in your project:
-- script.js                 <- script-updated.js
-- subtype-checker.js        <- subtype-checker-updated.js
-- subtype-ui.js             <- subtype-ui-new.js
+Files in this ZIP form a complete replacement project. Extract the ZIP into a new folder and open index.html.
 
-Keep your existing index.html and style.css. Your script tags should remain in this order:
-<script src="script.js"></script>
-<script src="subtype-checker.js"></script>
-<script src="subtype-ui.js"></script>
+What's included
+- Expanded base-type hierarchy shared by the parser, type selector and subtype checker.
+- Data-type editing remains restricted to send/receive action nodes.
+- Add/delete controls remain restricted to choice branches.
+- Every proposed edit/add/delete is checked against the original behaviour and invalid changes are rolled back.
+- In-page JavaScript dialogs are used instead of browser prompt/alert/confirm dialogs.
+- The Show Type Hierarchy panel lists the direct subtype edges used by the checker.
 
-What changed:
-1. The parser accepts int, integer, number, decimal, string, email, url, boolean, unit, null, array and object.
-2. Type editing is available only on send/receive action nodes.
-3. Add Branch is available only on external/internal choice nodes.
-4. Delete Branch is available on each branch, not on ordinary behaviour boxes.
-5. Each proposed edit/add/delete is checked as candidate behaviour <= original specification. Invalid changes are rolled back.
-6. Visualisation -> Syntax remains available.
-7. The type hierarchy is provisional: int/integer/decimal <= number; email/url <= string; Number, String, boolean, array, object, null and unit <= Top.
+Numeric relationships
+- int ≤ decimal ≤ number
+- integer ≤ decimal ≤ number
+- float/double/percentage ≤ decimal
+This is the prototype's chosen hierarchy: decimal is treated as a broad numeric type that includes integers. The precise numeric relationship should be confirmed with the supervisor.
 
-Important limitations:
-- This is a prototype hierarchy, not a formal hierarchy supplied by your supervisor. Confirm it with her before treating it as final.
-- Email and URL are application-level refinements of String. Runtime validation of email/URL values is not implemented.
-- The type grammar uses simple names (for example, !email.end). Array/object are placeholders for now; generic element/field types are not implemented.
-- Test your current examples before your meeting and keep a backup of your existing files.
+Other example relationships
+- email, url, uuid, phone, nonEmptyString, char, identifier, currencyCode, postalCode, ipv4, dateString, base64 and jsonText ≤ string
+- isoDateTime ≤ dateString ≤ string
+- list ≤ array; map/record ≤ object
+- array/object/number/string/boolean/null are JSON-compatible in this simplified model
+- date/time/datetime/timestamp/duration are temporal types
+- unit is separate from null
+
+Important research caveats
+- This is an extensible subtype hierarchy, not yet a mathematically complete lattice with formally specified joins and meets.
+- It does not validate actual values at runtime (for example, whether an email string is valid or whether a positiveInt is positive).
+- The session-behaviour checker implements a simplified local session-type subtyping relation. Its external/internal choice rules are the standard width-subtyping pattern; it should not be described as a direct implementation of Laura Bocchi et al.'s asynchronous multiparty subtyping algorithm. See the paper “Abstract Subtyping for Asynchronous Multiparty Sessions” (CONCUR 2025) and discuss scope with the supervisor.
+- Test before use and keep a backup of your current project.
+
+Suggested checks
+1. Original !number.end -> candidate !decimal.end should pass (send covariance).
+2. Original !int.end -> candidate !decimal.end should fail (decimal is not a subtype of int).
+3. Original ?int.end -> candidate ?decimal.end should pass (receive contravariance).
+4. Original !string.end -> candidate !email.end should pass.
+5. Original !email.end -> candidate !string.end should fail.
+6. Use choices like &{a:end,b:end} and ⊕{a:end,b:end}; removing a required external branch should fail, while adding an unsupported internal branch should fail.

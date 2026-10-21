@@ -167,19 +167,29 @@ class Parser {
         const remaining =
             this.input.substring(this.position);
 
-        for (const type of ["decimal", "boolean", "number", "integer", "string", "email", "url", "array", "object", "null", "unit", "int"]) {
+        const supportedTypes = [
+            "nonNegativeInt", "naturalNumber", "positiveInt", "negativeInt", "currencyCode",
+            "nonEmptyString", "isoDateTime", "dateString", "jsonValue", "jsonText", "timestamp",
+            "percentage", "identifier", "postalCode", "datetime", "duration", "integer", "decimal",
+            "boolean", "number", "string", "email", "url", "phone", "uuid", "float", "double", "object",
+            "array", "record", "collection", "temporal", "currencyCode", "base64", "timestamp",
+            "duration", "naturalNumber", "nonNegativeInt", "positiveInt", "negativeInt", "evenInt",
+            "oddInt", "postalCode", "dateString", "isoDateTime", "jsonValue", "scalar", "binary",
+            "currencyCode", "identifier", "nonEmptyString", "percentage", "top", "char", "ipv4",
+            "number", "string", "decimal", "integer", "int", "list", "map", "set", "bytes",
+            "date", "time", "unit", "null"
+        ].filter((value, index, all) => all.indexOf(value) === index)
+         .sort((a, b) => b.length - a.length);
 
-            if (remaining.startsWith(type)) {
-
+        for (const type of supportedTypes) {
+            if (remaining.startsWith(type) && !/[A-Za-z0-9_]/.test(remaining.charAt(type.length))) {
                 this.position += type.length;
-
                 return type;
             }
         }
 
-
         throw new Error(
-            `Expected a supported value type (int, integer, number, decimal, string, email, url, boolean, array, object, null or unit) at position ${this.position}`
+            `Expected a supported value type (for example int, decimal, number, email, url, boolean, array, object, date, datetime or unit) at position ${this.position}`
         );
     }
 
