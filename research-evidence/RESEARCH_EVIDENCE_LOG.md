@@ -247,7 +247,48 @@ record, a refinement definition and a subtype relationship.
 
 These screenshots should be stored in `07-production-submission/`.
 
-## 8. Browser diagnostics
+## 8. Localhost submission and automated regression tests
+
+### 8.1 Localhost submission test
+
+On 12 November 2026, the submission form was tested on localhost.
+
+Cloudflare Turnstile displayed a successful verification state. The following type was submitted:
+
+- Type name: `LocalTurnstileTest20261112`
+- Base type: `int`
+- Minimum: `0`
+- Maximum: not specified
+
+The application displayed a successful submission message, and the shared directory refreshed with 35 types.
+
+This confirms that the tested localhost submission flow worked despite the CSP warnings visible in the browser console.
+
+**Evidence:** `05-local-submission/LOCAL-01_successful-turnstile-submission.png`
+
+### 8.2 Automated regression tests
+
+The automated test suite was run on 12 November 2026 using:
+
+```bash
+npm test
+```
+
+The results were:
+
+| Test suite | Tests | Result |
+|---|---:|---|
+| Parser | 7 | Passed |
+| Subtype Checker | 10 | Passed |
+| Total | 17 | Passed |
+
+Both test files completed successfully, with no failed tests. The reported execution time was 222 ms.
+
+These tests cover the cases currently implemented in the test suite; further edge-case testing is still required.
+
+**Evidence:** `07-automated-tests/TEST-01_parser-and-subtype-checker-17-tests-passed.png`
+
+## 9. Browser diagnostics
 
 The browser console showed Content Security Policy (CSP) errors
 involving requests to Cloudflare challenge resources and `data:`
@@ -276,7 +317,7 @@ application status.
 
 **Evidence:** `06-diagnostics/`
 
-## 9. Evidence handling and further work
+## 10. Evidence handling and further work
 
 For each new test, record:
 
