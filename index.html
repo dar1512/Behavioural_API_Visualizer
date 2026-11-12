@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,38 +7,82 @@
   <title>Behavioural API Visualiser</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <header class="page-header">
     <div class="header-inner">
       <h1>Behavioural API Visualiser</h1>
-      <p>Explore behavioural Web API specifications, refine choice branches, edit data types, and validate changes using behavioural subtyping.</p>
+      <p>
+        Explore behavioural Web API specifications, refine choice branches,
+        edit data types, and validate changes using behavioural subtyping.
+      </p>
     </div>
   </header>
 
   <main class="page-layout">
+
+    <!-- API Behaviour Specification -->
     <section class="panel input-section">
       <h2>API Behaviour Specification</h2>
-      <p class="section-intro">Enter a behavioural specification, then visualise it before making refinements.</p>
+      <p class="section-intro">
+        Enter a behavioural specification, then visualise it before making refinements.
+      </p>
+
       <label for="specInput">Specification syntax</label>
-      <textarea id="specInput" spellcheck="false" rows="4" placeholder="Example: μX.&amp;{continue:?int.X,finish:end}">μX.&amp;{continue:?int.X,finish:end}</textarea>
+
+      <textarea
+        id="specInput"
+        spellcheck="false"
+        rows="4"
+        placeholder="Example: μX.&amp;{continue:?int.X,finish:end}"
+      >μX.&amp;{continue:?int.X,finish:end}</textarea>
+
       <div class="button-container">
         <button id="visualiseBtn" type="button">Visualise</button>
         <button id="clearBtn" class="secondary" type="button">Clear</button>
       </div>
+
       <div class="examples">
         <h3>Examples</h3>
+
         <div class="example-buttons">
-          <button class="example-btn secondary" type="button" data-example="?int.!string.end">Simple Sequence</button>
-          <button class="example-btn secondary" type="button" data-example="&amp;{a:end,b:end}">External Choice</button>
-          <button class="example-btn secondary" type="button" data-example="⊕{a:!int.end,b:?string.end}">Internal Choice</button>
-          <button class="example-btn secondary" type="button" data-example="μX.?int.X">Simple Recursion</button>
-          <button class="example-btn secondary" type="button" data-example="μX.&amp;{continue:?int.X,finish:end}">Choice + Recursion</button>
+          <button
+            class="example-btn secondary"
+            type="button"
+            data-example="?int.!string.end"
+          >Simple Sequence</button>
+
+          <button
+            class="example-btn secondary"
+            type="button"
+            data-example="&amp;{a:end,b:end}"
+          >External Choice</button>
+
+          <button
+            class="example-btn secondary"
+            type="button"
+            data-example="⊕{a:!int.end,b:?string.end}"
+          >Internal Choice</button>
+
+          <button
+            class="example-btn secondary"
+            type="button"
+            data-example="μX.?int.X"
+          >Simple Recursion</button>
+
+          <button
+            class="example-btn secondary"
+            type="button"
+            data-example="μX.&amp;{continue:?int.X,finish:end}"
+          >Choice + Recursion</button>
         </div>
       </div>
     </section>
 
+    <!-- Supported Behaviour -->
     <section class="panel info-section">
       <h2>Supported Behaviour</h2>
+
       <div class="syntax-list">
         <div><code>!int</code><span>Send a value</span></div>
         <div><code>?int</code><span>Receive a value</span></div>
@@ -49,32 +94,167 @@
       </div>
     </section>
 
-    <section class="error-section" id="errorSection" aria-live="polite">
+    <!-- Error Messages -->
+    <section
+      class="error-section"
+      id="errorSection"
+      aria-live="polite"
+    >
       <p id="errorMessage"></p>
     </section>
 
+    <!-- Behaviour Visualisation -->
     <section class="panel visualisation-section">
       <div class="visualisation-header">
         <div>
           <h2>Behaviour Visualisation</h2>
-          <p class="section-intro">Choice nodes expose branch controls; send and receive nodes expose type editing.</p>
+          <p class="section-intro">
+            Choice nodes expose branch controls; send and receive nodes expose type editing.
+          </p>
         </div>
+
         <div id="status" role="status"></div>
       </div>
+
       <div id="visualisation">
-        <div class="empty-message">Enter a specification and click <strong>Visualise</strong>.</div>
+        <div class="empty-message">
+          Enter a specification and click <strong>Visualise</strong>.
+        </div>
       </div>
     </section>
 
+
+<!-- Submit a New Data Type -->
+<section class="panel type-submission-section">
+  <h2>Contribute a Data Type</h2>
+  <p class="section-intro">
+    Submit a new refinement to the shared type directory.
+    Valid submissions are automatically added.
+  </p>
+
+
+<form id="typeSubmissionForm">
+    <label for="newTypeName">Type name</label>
+    <input
+      id="newTypeName"
+      name="name"
+      type="text"
+      maxlength="50"
+      pattern="[A-Za-z][A-Za-z0-9_]*"
+      placeholder="e.g. PositiveNumber"
+      required
+    >
+
+    <label for="newTypeDescription">Description</label>
+    <textarea
+      id="newTypeDescription"
+      name="description"
+      maxlength="500"
+      rows="3"
+      placeholder="Describe what this type represents"
+      required
+    ></textarea>
+
+    <label for="newTypeBase">Base type</label>
+    <select id="newTypeBase" name="base" required>
+      <option value="int">int</option>
+      <option value="number">number</option>
+      <option value="string">string</option>
+    </select>
+
+    <label for="newTypeMinimum">Minimum value / length</label>
+    <input
+      id="newTypeMinimum"
+      name="minimum"
+      type="number"
+      step="any"
+      placeholder="Optional minimum boundary"
+    >
+
+    <label for="newTypeMaximum">Maximum value / length</label>
+    <input
+      id="newTypeMaximum"
+      name="maximum"
+      type="number"
+      step="any"
+      placeholder="Optional maximum boundary"
+    >
+
+    <div
+      class="cf-turnstile"
+      data-sitekey="0x4AAAAAAF0T0500cLitQFY_"
+    ></div>
+
+    <button id="submitTypeBtn" type="submit">
+      Submit Data Type
+    </button>
+
+    <p id="typeSubmissionStatus" role="status" aria-live="polite"></p>
+</form>
+
+</section>
+
+
+    <!-- Shared Type Directory -->
+    <section class="panel type-directory-section">
+
+      <div class="visualisation-header">
+        <div>
+          <h2>Shared Type Directory</h2>
+          <p class="section-intro">
+            Browse foundational and community-contributed data types.
+          </p>
+        </div>
+
+        <button
+          id="refreshTypesBtn"
+          class="secondary"
+          type="button"
+        >
+          Refresh Types
+        </button>
+      </div>
+
+      <p id="typeDirectoryStatus" role="status">
+        Loading shared types...
+      </p>
+
+      <div id="typeDirectoryList">
+        <!-- Types will be displayed here by type-directory.js -->
+      </div>
+
+    </section>
+
     <!-- subtype-ui.js adds refinement and syntax-conversion tools here -->
+
   </main>
 
   <footer>
     <p>Behavioural Web API Visualiser · Research prototype</p>
   </footer>
 
+  <!-- Cloudflare Turnstile -->
+<script
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+  async
+  defer
+></script>
+  <!-- Supabase JavaScript library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Initialise Supabase -->
+  <script src="supabase-client.js"></script>
+
+  <!-- Shared Type Directory logic -->
+  <script src="type-directory.js"></script>
+  <!-- Data Type Submission -->
+<script src="type-submission.js"></script>
+
+ <!-- Existing application scripts -->
+  <script src="parser.js"></script>
   <script src="script.js"></script>
   <script src="subtype-checker.js"></script>
   <script src="subtype-ui.js"></script>
+
 </body>
 </html>

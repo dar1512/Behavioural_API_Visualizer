@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# macOS
+.DS_Store
+
+# Local editor settings
+.vscode/
+
+# Backup files
+*.backup
+*.bak
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+supabase/.temp/

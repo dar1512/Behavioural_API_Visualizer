@@ -1,485 +1,3 @@
-class Parser {
-
-    constructor(input) {
-        this.input = input.replace(/\s+/g, "");
-        this.position = 0;
-        this.recursions = new Map();
-    }
-
-    current() {
-        return this.input[this.position];
-    }
-
-    startsWith(text) {
-        return this.input.startsWith(text, this.position);
-    }
-
-    consume(text) {
-        if (!this.startsWith(text)) {
-            throw new Error(
-                `Expected "${text}" at position ${this.position}`
-            );
-        }
-
-        this.position += text.length;
-    }
-
-    parse() {
-
-        if (!this.input) {
-            throw new Error("Specification cannot be empty.");
-        }
-
-        const result = this.parseBehaviour();
-
-        if (this.position < this.input.length) {
-            throw new Error(
-                `Unexpected character "${this.current()}" at position ${this.position}`
-            );
-        }
-
-        this.validateReferences(result);
-
-        return result;
-    }
-
-
-    parseBehaviour() {
-
-        /* END */
-
-        if (this.startsWith("end")) {
-
-            this.consume("end");
-
-            return {
-                type: "end"
-            };
-        }
-
-
-        /* SEND */
-
-        if (this.current() === "!") {
-            return this.parseAction("send");
-        }
-
-
-        /* RECEIVE */
-
-        if (this.current() === "?") {
-            return this.parseAction("receive");
-        }
-
-
-        /* EXTERNAL CHOICE */
-
-        if (this.current() === "&") {
-            return this.parseChoice("external");
-        }
-
-
-        /* INTERNAL CHOICE */
-
-        if (this.current() === "⊕") {
-            return this.parseChoice("internal");
-        }
-
-
-        /* ASCII alternative for internal choice */
-
-        if (this.current() === "+") {
-            return this.parseChoice("internal");
-        }
-
-
-        /* RECURSION */
-
-        if (this.current() === "μ") {
-
-            this.position++;
-
-            return this.parseRecursion();
-        }
-
-
-        /* Alternative: muX.S */
-
-        if (this.startsWith("mu")) {
-
-            this.consume("mu");
-
-            return this.parseRecursion();
-        }
-
-
-        /* RECURSION REFERENCE */
-
-        if (
-            this.position < this.input.length &&
-            /[A-Z]/.test(this.current())
-        ) {
-            return this.parseReference();
-        }
-
-
-        throw new Error(
-            `Unexpected character "${this.current()}" at position ${this.position}`
-        );
-    }
-
-
-    /* =====================================================
-       ACTION
-    ===================================================== */
-
-    parseAction(actionType) {
-
-        this.position++;
-
-        const valueType = this.parseValueType();
-
-        const node = {
-            type: actionType,
-            valueType: valueType,
-            next: null
-        };
-
-
-        if (this.current() === ".") {
-
-            this.position++;
-
-            node.next = this.parseBehaviour();
-        }
-
-
-        return node;
-    }
-
-
-    /* =====================================================
-       VALUE TYPE
-    ===================================================== */
-
-    parseValueType() {
-
-        const remaining =
-            this.input.substring(this.position);
-
-        const supportedTypes = [
-            "nonNegativeInt", "naturalNumber", "positiveInt", "negativeInt", "currencyCode",
-            "nonEmptyString", "isoDateTime", "dateString", "jsonValue", "jsonText", "timestamp",
-            "percentage", "identifier", "postalCode", "datetime", "duration", "integer", "decimal",
-            "boolean", "number", "string", "email", "url", "phone", "uuid", "float", "double", "object",
-            "array", "record", "collection", "temporal", "currencyCode", "base64", "timestamp",
-            "duration", "naturalNumber", "nonNegativeInt", "positiveInt", "negativeInt", "evenInt",
-            "oddInt", "postalCode", "dateString", "isoDateTime", "jsonValue", "scalar", "binary",
-            "currencyCode", "identifier", "nonEmptyString", "percentage", "top", "char", "ipv4",
-            "number", "string", "decimal", "integer", "int", "list", "map", "set", "bytes",
-            "date", "time", "unit", "null"
-        ].filter((value, index, all) => all.indexOf(value) === index)
-         .sort((a, b) => b.length - a.length);
-
-        for (const type of supportedTypes) {
-            if (remaining.startsWith(type) && !/[A-Za-z0-9_]/.test(remaining.charAt(type.length))) {
-                this.position += type.length;
-                return type;
-            }
-        }
-
-        throw new Error(
-            `Expected a supported value type (for example int, decimal, number, email, url, boolean, array, object, date, datetime or unit) at position ${this.position}`
-        );
-    }
-
-
-    /* =====================================================
-       CHOICE
-    ===================================================== */
-
-    parseChoice(choiceType) {
-
-        this.position++;
-
-
-        if (this.current() !== "{") {
-
-            throw new Error(
-                `Expected "{" after choice`
-            );
-        }
-
-        this.position++;
-
-
-        const branches = [];
-
-
-        if (this.current() === "}") {
-
-            throw new Error(
-                "Choice must contain at least one branch."
-            );
-        }
-
-
-        while (true) {
-
-            const label = this.parseLabel();
-
-
-            if (this.current() !== ":") {
-
-                throw new Error(
-                    `Expected ":" after branch "${label}"`
-                );
-            }
-
-            this.position++;
-
-
-            const behaviour =
-                this.parseBehaviour();
-
-
-            branches.push({
-                label: label,
-                next: behaviour
-            });
-
-
-            if (this.current() === ",") {
-
-                this.position++;
-
-                continue;
-            }
-
-
-            if (this.current() === "}") {
-
-                this.position++;
-
-                break;
-            }
-
-
-            throw new Error(
-                `Expected "," or "}" at position ${this.position}`
-            );
-        }
-
-
-        return {
-
-            type:
-                choiceType === "external"
-                    ? "external-choice"
-                    : "internal-choice",
-
-            branches: branches
-        };
-    }
-
-
-    parseLabel() {
-
-        const start = this.position;
-
-
-        while (
-            this.position < this.input.length &&
-            /[A-Za-z0-9_-]/.test(this.current())
-        ) {
-
-            this.position++;
-        }
-
-
-        if (start === this.position) {
-
-            throw new Error(
-                `Expected branch label at position ${this.position}`
-            );
-        }
-
-
-        return this.input.substring(
-            start,
-            this.position
-        );
-    }
-
-
-    /* =====================================================
-       RECURSION
-    ===================================================== */
-
-    parseRecursion() {
-
-        const variable =
-            this.parseVariable();
-
-
-        if (this.current() !== ".") {
-
-            throw new Error(
-                `Expected "." after ${variable}`
-            );
-        }
-
-
-        this.position++;
-
-
-        /*
-         * IMPORTANT:
-         *
-         * Create a recursion node FIRST.
-         *
-         * Then parse its body.
-         */
-
-        const node = {
-
-            type: "recursion",
-
-            variable: variable,
-
-            body: null
-        };
-
-
-        /*
-         * Store the definition before parsing
-         * the body.
-         *
-         * This means X can safely refer to
-         * the recursion while parsing.
-         */
-
-        this.recursions.set(
-            variable,
-            node
-        );
-
-
-        node.body =
-            this.parseBehaviour();
-
-
-        return node;
-    }
-
-
-    /* =====================================================
-       VARIABLE
-    ===================================================== */
-
-    parseVariable() {
-
-        if (
-            this.position >= this.input.length ||
-            !/[A-Z]/.test(this.current())
-        ) {
-
-            throw new Error(
-                `Expected recursion variable at position ${this.position}`
-            );
-        }
-
-
-        const variable =
-            this.current();
-
-        this.position++;
-
-
-        return variable;
-    }
-
-
-    /* =====================================================
-       REFERENCE
-    ===================================================== */
-
-    parseReference() {
-
-        const variable =
-            this.parseVariable();
-
-
-        return {
-
-            type: "reference",
-
-            variable: variable
-        };
-    }
-
-
-    /* =====================================================
-       VALIDATION
-    ===================================================== */
-
-    validateReferences(node) {
-
-        if (!node) {
-            return;
-        }
-
-
-        if (node.type === "reference") {
-
-            if (!this.recursions.has(node.variable)) {
-
-                throw new Error(
-                    `Undefined recursion variable "${node.variable}"`
-                );
-            }
-
-            return;
-        }
-
-
-        if (
-            node.type === "send" ||
-            node.type === "receive"
-        ) {
-
-            this.validateReferences(
-                node.next
-            );
-
-            return;
-        }
-
-
-        if (node.type === "recursion") {
-
-            this.validateReferences(
-                node.body
-            );
-
-            return;
-        }
-
-
-        if (
-            node.type === "external-choice" ||
-            node.type === "internal-choice"
-        ) {
-
-            for (const branch of node.branches) {
-
-                this.validateReferences(
-                    branch.next
-                );
-            }
-        }
-    }
-}
 
 
 /* =========================================================
@@ -1031,63 +549,51 @@ const status =
    VISUALISE
 ========================================================= */
 
-function visualise() {
 
-    const specification =
-        specInput.value.trim();
+async function visualise() {
+    const specification = specInput.value.trim();
 
-
-    errorSection.classList.remove(
-        "show"
-    );
-
+    errorSection.classList.remove("show");
 
     if (!specification) {
-
-        showError(
-            "Please enter a specification."
-        );
-
+        showError("Please enter a specification.");
         return;
     }
 
-
     try {
+        status.textContent = "Loading shared types...";
 
-        const parser =
-            new Parser(specification);
+        // Wait until the Supabase directory is ready.
+        if (!window.typeDirectory) {
+            throw new Error("Shared type directory is unavailable.");
+        }
 
+        await window.typeDirectory.ready();
 
-        const tree =
-            parser.parse();
+        if (!window.typeDirectory.loaded) {
+            throw new Error(
+                "Shared types could not be loaded. Please refresh and try again."
+            );
+        }
+
+        // Parse using dynamically registered types.
+        const parser = new Parser(specification);
+        const tree = parser.parse();
 
         currentTree = tree;
         window.currentTree = tree;
 
-
-        const visualiser =
-            new Visualiser(
-                visualisation
-            );
-
-
+        const visualiser = new Visualiser(visualisation);
         visualiser.render(tree);
 
-
-        status.textContent =
-            "✓ Valid specification";
-
+        status.textContent = "✓ Valid specification";
 
     } catch (error) {
+        console.error("Visualisation failed:", error);
 
-        showError(
-            error.message
-        );
+        showError(error.message);
 
-
-        status.textContent =
-            "✗ Invalid specification";
-
+        status.textContent = "✗ Invalid specification";
 
         visualisation.innerHTML = `
             <div class="empty-message">
@@ -1172,4 +678,12 @@ document
    START
 ========================================================= */
 
-visualise();
+/* =========================================================
+   START — WAIT FOR SUPABASE TYPES
+========================================================= */
+
+window.addEventListener("type-directory-loaded", function () {
+    console.log("Shared types are ready. Starting visualiser.");
+
+    visualise();
+}, { once: true });
