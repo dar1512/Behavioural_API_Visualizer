@@ -1,6 +1,7 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import SubtypeChecker from "../subtype-checker.js";
+import Parser from "../parser.js";
 
 describe("Behavioural Subtype Checker", () => {
 
@@ -214,5 +215,105 @@ describe("Behavioural Subtype Checker", () => {
 
         expect(checker.isSubtype(subtype, supertype)).toBe(false);
     });
+
+    it("rejects an external choice when the subtype omits a required branch", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = {
+            type: "external-choice",
+            branches: [
+                { label: "continue", next: { type: "end" } }
+            ]
+        };
+
+        const supertype = {
+            type: "external-choice",
+            branches: [
+                { label: "continue", next: { type: "end" } },
+                { label: "finish", next: { type: "end" } }
+            ]
+        };
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(false);
+    });
+
+    it("rejects an internal choice when the subtype offers an unsupported branch", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = {
+            type: "internal-choice",
+            branches: [
+                { label: "continue", next: { type: "end" } },
+                { label: "finish", next: { type: "end" } }
+            ]
+        };
+
+        const supertype = {
+            type: "internal-choice",
+            branches: [
+                { label: "continue", next: { type: "end" } }
+            ]
+        };
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(false);
+    });
+
+
+    it("accepts equivalent recursive send behaviours", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = new Parser("μX.!int.X").parse();
+        const supertype = new Parser("μY.!int.Y").parse();
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(true);
+    });
+
+    it("checks recursive send actions covariantly", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = new Parser("μX.!BoundedIntegerTest.X").parse();
+        const supertype = new Parser("μY.!PositiveInt.Y").parse();
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(true);
+    });
+
+    it("rejects the reverse recursive send relationship", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = new Parser("μX.!PositiveInt.X").parse();
+        const supertype = new Parser("μY.!BoundedIntegerTest.Y").parse();
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(false);
+    });
+
+    it("rejects incompatible recursive termination behaviour", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = new Parser("μX.!int.X").parse();
+        const supertype = new Parser("μY.end").parse();
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(false);
+    });
+
+
+    it("checks recursive receive actions contravariantly", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = new Parser("μX.?PositiveInt.X").parse();
+        const supertype = new Parser("μY.?BoundedIntegerTest.Y").parse();
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(true);
+    });
+
+    it("rejects the reverse recursive receive relationship", () => {
+        const checker = new SubtypeChecker();
+
+        const subtype = new Parser("μX.?BoundedIntegerTest.X").parse();
+        const supertype = new Parser("μY.?PositiveInt.Y").parse();
+
+        expect(checker.isSubtype(subtype, supertype)).toBe(false);
+    });
+
+
 
 });
