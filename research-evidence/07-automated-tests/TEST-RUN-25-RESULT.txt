@@ -1,0 +1,22 @@
+TEST RUN START
+2026-12-10 03:52:30 GMT
+COMMIT:
+3b2a2e557d4e5b7347a521ff17a30821c0e16d0e
+TEST COMMAND:
+
+> test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/apple/Desktop/Behavioural_API_Visualiser[39m
+
+ [32m✓[39m tests/parser.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/subtype-checker.test.js [2m([22m[2m18 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m25 passed[39m[22m[90m (25)[39m
+[2m   Start at [22m 03:52:31
+[2m   Duration [22m 234ms[2m (import 38%, transform 26%, tests 22%, worker 13%)[22m
+
+TEST RUN END
+2026-12-10 03:52:32 GMT
